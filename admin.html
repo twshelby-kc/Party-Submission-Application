@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Emily & Brendan's Party</title>
+  <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@200;300;400&family=Cormorant+Garamond:ital,wght@0,300;1,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --cream: #f8f3ec; --blush: #e8c9bb; --rose: #c4826a;
+      --deep: #3a2a24; --sage: #8a9e8c; --gold: #c9a86c;
+    }
+    body { background: var(--cream); color: var(--deep); font-family: 'Josefin Sans', sans-serif; font-weight: 300; padding: 32px 24px; }
+    h1 { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 300; margin-bottom: 4px; }
+    .subtitle { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--sage); margin-bottom: 32px; }
+    .stats { display: flex; gap: 24px; margin-bottom: 32px; }
+    .stat { background: white; border: 1px solid rgba(201,168,108,0.2); padding: 16px 20px; border-radius: 2px; }
+    .stat-num { font-size: 28px; font-family: 'Cormorant Garamond', serif; color: var(--rose); }
+    .stat-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--sage); margin-top: 2px; }
+    .section-title { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: var(--rose); margin-bottom: 16px; }
+    .message-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 40px; }
+    .message-card { background: white; border: 1px solid rgba(201,168,108,0.2); padding: 16px 20px; border-radius: 2px; }
+    .message-name { font-size: 12px; letter-spacing: 1px; color: var(--rose); margin-bottom: 4px; }
+    .message-text { font-family: 'Cormorant Garamond', serif; font-size: 18px; line-height: 1.5; color: var(--deep); }
+    .message-meta { font-size: 10px; color: var(--sage); margin-top: 8px; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .photo-card { background: white; border: 1px solid rgba(201,168,108,0.2); border-radius: 2px; overflow: hidden; }
+    .photo-card img { width: 100%; height: 140px; object-fit: cover; display: block; }
+    .photo-card .photo-caption { padding: 8px 10px; font-size: 11px; color: var(--deep); }
+    .photo-card a { display: block; padding: 6px 10px; background: var(--deep); color: var(--cream); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; text-decoration: none; text-align: center; }
+    .refresh-btn { background: var(--deep); color: var(--cream); border: none; padding: 10px 20px; font-family: 'Josefin Sans', sans-serif; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; cursor: pointer; border-radius: 1px; margin-bottom: 24px; }
+    .empty { font-family: 'Cormorant Garamond', serif; font-style: italic; color: var(--deep); opacity: 0.5; }
+  </style>
+</head>
+<body>
+  <h1>Emily & Brendan</h1>
+  <div class="subtitle">Party Admin · Message & Photo Dashboard</div>
+
+  <button class="refresh-btn" onclick="loadData()">↻ Refresh</button>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-num" id="msg-count">—</div>
+      <div class="stat-label">Messages</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" id="photo-count">—</div>
+      <div class="stat-label">Photos</div>
+    </div>
+  </div>
+
+  <div class="section-title">All Messages</div>
+  <div class="message-list" id="message-list"><div class="empty">Loading…</div></div>
+
+  <div class="section-title">Photos</div>
+  <div class="photo-grid" id="photo-grid"><div class="empty">Loading…</div></div>
+
+  <script>
+    async function loadData() {
+      const res = await fetch('/api/admin/messages');
+      const messages = await res.json();
+
+      document.getElementById('msg-count').textContent = messages.length;
+      const photos = messages.filter(m => m.photo_url);
+      document.getElementById('photo-count').textContent = photos.length;
+
+      // Messages
+      const list = document.getElementById('message-list');
+      if (messages.length === 0) {
+        list.innerHTML = '<div class="empty">No messages yet.</div>';
+      } else {
+        list.innerHTML = messages.map(m => `
+          <div class="message-card">
+            <div class="message-name">${escHtml(m.name)}</div>
+            <div class="message-text">${escHtml(m.message)}</div>
+            <div class="message-meta">${new Date(m.created_at).toLocaleString()}</div>
+          </div>
+        `).join('');
+      }
+
+      // Photos
+      const grid = document.getElementById('photo-grid');
+      if (photos.length === 0) {
+        grid.innerHTML = '<div class="empty">No photos yet.</div>';
+      } else {
+        grid.innerHTML = photos.map(m => `
+          <div class="photo-card">
+            <img src="${escHtml(m.photo_url)}" alt="Photo from ${escHtml(m.name)}" />
+            <div class="photo-caption">From ${escHtml(m.name)}</div>
+            <a href="${escHtml(m.photo_url)}" download target="_blank">Download</a>
+          </div>
+        `).join('');
+      }
+    }
+
+    function escHtml(str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    loadData();
+    setInterval(loadData, 30000); // auto-refresh every 30s
+  </script>
+</body>
+</html>
